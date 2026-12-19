@@ -33,6 +33,8 @@ public static class Settings
 
     private static float _lastScale = -1.0f;
     private static float _lastLineSpacingOffset = -1.0f;
+    private static float _lastFontSize = -1.0f;
+    private static int _lastFontRevision = -1;
     private static float _charWidth = 0.0f;
     private static float _lineHeight = 0.0f;
     private static float _lineSpacing = 0.0f;
@@ -43,7 +45,14 @@ public static class Settings
 
     public static void UpdateTextSize()
     {
-        if (Scale == _lastScale && LineSpacingOffset == _lastLineSpacingOffset)
+        var fontSize = ImGui.GetFontSize();
+        var fontRevision = EditorFonts.Revision;
+        if (
+            Scale == _lastScale
+            && LineSpacingOffset == _lastLineSpacingOffset
+            && fontSize == _lastFontSize
+            && fontRevision == _lastFontRevision
+        )
             return;
 
         string s =
@@ -60,6 +69,8 @@ public static class Settings
             + LineSpacingOffset;
         _lastScale = Scale;
         _lastLineSpacingOffset = LineSpacingOffset;
+        _lastFontSize = fontSize;
+        _lastFontRevision = fontRevision;
     }
 
     private static Vector2 _lastMousePos = new Vector2(0, 0);

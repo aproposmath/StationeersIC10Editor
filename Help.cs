@@ -351,7 +351,7 @@ public static class DebugWindow
             $"Mouse line: {(ImGui.GetMousePos().y - e._textAreaOrigin.y) / LineHeight:F2}"
         );
         ImGui.Text($"CaretPixelPos: {e._caretPixelPos.x:F2}, {e._caretPixelPos.y:F2}");
-        ImGui.Text($"Font w/h: {CharWidth:F2}, {LineHeight:F2}");
+        ImGui.Text($"Font w/h: {CharWidth:F2}, {LineHeight:F2} ({ImGui.GetFontSize():F0}px, native: {EditorFonts.IsReady})");
 
         if (RenderStopwatch != null)
         {

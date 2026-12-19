@@ -2843,6 +2843,7 @@ public partial class Egg
 
         // The egg ignores the editor's UI scaling.
         using var _fontScale = new ScopedFontScale(1f);
+        using var _font = new ScopedFont(ImGui.GetIO().Fonts.Fonts[0]);
 
         EggAudio.Update();
         if (SpaceMusicPending && !(DiscoveredVoice?.IsPlaying ?? false))

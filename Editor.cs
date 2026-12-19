@@ -1121,7 +1121,7 @@ public class Editor
     public unsafe void Draw(Vector2 pos, Vector2 size, string id)
     {
         using var _cbs = new ScopedStyleVar(ImGuiStyleVar.ChildBorderSize, 0);
-        var _f = new ScopedFont(ImGui.GetIO().Fonts.Fonts[0]);
+        using var _f = new ScopedFont(EditorFonts.GetEditorFontOrDefault());
         var maxLineLength = Lines.Count > 0 ? Lines.Max(line => line.Length) : 0;
         var contentSize = new Vector2(CharWidth * (LineNumberOffset + maxLineLength + 1), LineHeight * Lines.Count);
 
@@ -1265,7 +1265,7 @@ public class Editor
     {
         if (HasFocus && IsMouseInsideTextArea())
         {
-            using var _ = new ScopedFont(ImGui.GetIO().Fonts.Fonts[0]);
+            using var _ = new ScopedFont(EditorFonts.GetEditorFontOrDefault());
             if (KeyHandler.IsMouseIdle(TooltipDelay / 1000.0f))
             {
                 var pos = GetTextPositionFromMouse(false);
@@ -1343,7 +1343,7 @@ public class EditorTab
     // assumes at most two editors
     public void Draw(float availHeight)
     {
-        using var _ = new ScopedFont(ImGui.GetIO().Fonts.Fonts[0]);
+        using var _ = new ScopedFont(EditorFonts.GetEditorFontOrDefault());
         var n = Editors.Count;
         var p0 = ImGui.GetCursorScreenPos();
         var avail = ImGui.GetContentRegionAvail();
@@ -1577,9 +1577,12 @@ public class EditorWindow
 
         ImGui.SameLine();
 
-        using (new ScopedFont(UI.ImGuiUi.ImguiHelper.GetFont(1)))
+        var useNativeIcon = EditorFonts.TryGetIconFont(out var iconFont, out var iconScale);
+        using (new ScopedFont(useNativeIcon ? iconFont : UI.ImGuiUi.ImguiHelper.GetFont(1)))
         {
-            ImGui.SetWindowFontScale(1.4f);
+            var scaleIcon = !Mathf.Approximately(iconScale, 1.0f);
+            if (scaleIcon)
+                ImGui.SetWindowFontScale(iconScale);
             if (Button("⟲", smallButtonSize, "Undo (Ctrl+Z)", ActiveEditor.UndoList.Count == 0))
                 ActiveEditor.Undo();
 
@@ -1589,7 +1592,8 @@ public class EditorWindow
                 ActiveEditor.Redo();
 
             ImGui.SameLine();
-            ImGui.SetWindowFontScale(1.0f);
+            if (scaleIcon)
+                ImGui.SetWindowFontScale(1.0f);
         }
 
         if (Button("Search", buttonSize, "Search and Replace (Ctrl+F)"))
@@ -1778,7 +1782,8 @@ public class EditorWindow
         if (!Show)
             return;
 
-        using var _fscale = new ScopedFontScale(Scale);
+        var useNativeFont = EditorFonts.TryGetEditorFont(out var editorFont, out var fontScale);
+        using var _fscale = new ScopedFontScale(useNativeFont ? fontScale : Scale);
 
         LibraryWindow.Window = this;
 
@@ -1790,7 +1795,7 @@ public class EditorWindow
         InputSourceCode.Instance.Window.localPosition = new Vector3(-10000, -10000, 0);
 
         var _ = new ScopedStyleColor(ImGuiCol.WindowBg, ICodeFormatter.ColorFromVector4(0.1f, 0.1f, 0.1f, 1.0f));
-        var _f = new ScopedFont(ImGui.GetIO().Fonts.Fonts[0]);
+        using var _f = new ScopedFont(useNativeFont ? editorFont : ImGui.GetIO().Fonts.Fonts[0]);
 
         if (!IsInitialized)
         {
