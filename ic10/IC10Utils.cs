@@ -93,16 +93,21 @@ public class IC10Utils
         }
     }
 
-    static void _addEnum<T>(string name = "")
+    static void _addBasicEnums()
     {
-        if (!string.IsNullOrEmpty(name))
-            name = name + ".";
-
-        foreach (var enumName in Enum.GetNames(typeof(T)))
+        // read the names from the game, so new enums are picked up automatically
+        foreach (var e in ProgrammableChip.InternalEnums)
         {
-            if (string.IsNullOrEmpty(enumName)) continue;
-            _addType(name + enumName, DataType.BasicEnum);
-            _basicEnums.Add(name + enumName);
+            var type = e.GetType();
+            if (!type.IsGenericType || type.GetGenericTypeDefinition() != typeof(ProgrammableChip.BasicEnum<>))
+                continue;
+
+            var names = (string[])type.GetField("_names", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(e);
+            foreach (var name in names)
+            {
+                _addType(name, DataType.BasicEnum);
+                _basicEnums.Add(name);
+            }
         }
     }
 
@@ -112,32 +117,7 @@ public class IC10Utils
         {
             if (_types.Count == 0)
             {
-                _addEnum<SoundAlert>("Sound");
-                _addEnum<LogicTransmitterMode>("TransmitterMode");
-                _addEnum<ElevatorMode>("ElevatorMode");
-                _addEnum<ColorType>("Color");
-                _addEnum<EntityState>("EntityState");
-                _addEnum<AirControlMode>("AirControl");
-                _addEnum<DaylightSensor.DaylightSensorMode>("DaylightSensorMode");
-                _addEnum<ConditionOperation>();
-                _addEnum<AirConditioningMode>("AirCon");
-                _addEnum<VentDirection>("Vent");
-                _addEnum<PowerMode>("PowerMode");
-                _addEnum<RobotMode>("RobotMode");
-                _addEnum<SortingClass>("SortingClass");
-                _addEnum<Slot.Class>("SlotClass");
-                _addEnum<Chemistry.GasType>("GasType");
-                _addEnum<RocketMode>("RocketMode");
-                _addEnum<ReEntryProfile>("ReEntryProfile");
-                _addEnum<SorterInstruction>("SorterInstruction");
-                _addEnum<PrinterInstruction>("PrinterInstruction");
-                _addEnum<TraderInstruction>("TraderInstruction");
-                _addEnum<ShuttleType>("ShuttleType");
-                _addEnum<HashType>("HashType");
-                _addEnum<LogicDisplay.DisplayMode>("DisplayMode");
-                _addEnum<SettingDisplayMode>("SettingDisplayMode");
-                _addEnum<LogicType>("LogicType");
-                _addEnum<LogicSlotType>("LogicSlotType");
+                _addBasicEnums();
 
                 foreach (var reg in Registers)
                     _addType(reg, DataType.Register);
