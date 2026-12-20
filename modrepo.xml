@@ -3,11 +3,11 @@
   >
   <ModVersion
       ModID="com.github.aproposmath.StationeersIC10Editor"
-      Version="1.0.2.3-dev"
+      Version="1.0.2.7-dev"
       Name="IC10 Editor"
       Author="aproposmath"
       Url="https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip"
-      Digest="sha256:16ac5723f427957b708fdef409f77e3f56c6c5e60b00cc2428f32a685943ec0d"
+      Digest="sha256:7e6718e381738137657262a40744e385a2de575de80f09afd618d5f244e0922f"
     >
     <Branch
         Value="main"
