@@ -1121,7 +1121,6 @@ public class Editor
     public unsafe void Draw(Vector2 pos, Vector2 size, string id)
     {
         using var _cbs = new ScopedStyleVar(ImGuiStyleVar.ChildBorderSize, 0);
-        using var _f = new ScopedFont(EditorFonts.GetEditorFontOrDefault());
         var maxLineLength = Lines.Count > 0 ? Lines.Max(line => line.Length) : 0;
         var contentSize = new Vector2(CharWidth * (LineNumberOffset + maxLineLength + 1), LineHeight * Lines.Count);
 
@@ -1265,7 +1264,6 @@ public class Editor
     {
         if (HasFocus && IsMouseInsideTextArea())
         {
-            using var _ = new ScopedFont(EditorFonts.GetEditorFontOrDefault());
             if (KeyHandler.IsMouseIdle(TooltipDelay / 1000.0f))
             {
                 var pos = GetTextPositionFromMouse(false);
@@ -1343,7 +1341,6 @@ public class EditorTab
     // assumes at most two editors
     public void Draw(float availHeight)
     {
-        using var _ = new ScopedFont(EditorFonts.GetEditorFontOrDefault());
         var n = Editors.Count;
         var p0 = ImGui.GetCursorScreenPos();
         var avail = ImGui.GetContentRegionAvail();
@@ -1535,6 +1532,11 @@ public class EditorWindow
                 window.ToggleVisibility();
     }
 
+    private string HistoryTooltip =>
+        IsMotherboard ? "Version history\nOnly available for library files, not for code edited on a computer"
+        : HasFileVCS ? "Version history (Ctrl+H)"
+        : "Version history\nNot available for subscribed Workshop files";
+
     public bool HasFileVCS => !IsMotherboard && ActiveTab[0].Library.State != FileState.Workshop;
     public bool IsFileReadonly => !IsMotherboard && ActiveTab[0].Library.State == FileState.Workshop;
 
@@ -1545,17 +1547,17 @@ public class EditorWindow
 
         ImGui.SameLine();
 
-        if (Button("Clear", buttonSize, "Clear Code"))
+        if (IconButton(Icon.Clear, smallButtonSize, "Clear Code"))
             ActiveTab[0].ClearCode();
 
         ImGui.SameLine();
 
-        if (Button("Copy", buttonSize, "Copy Code to clipboard"))
+        if (IconButton(Icon.Copy, smallButtonSize, "Copy Code to clipboard"))
             GameManager.Clipboard = Code;
 
         ImGui.SameLine();
 
-        if (Button("Paste", buttonSize, "Paste Code from clipboard"))
+        if (IconButton(Icon.Paste, smallButtonSize, "Paste Code from clipboard"))
         {
             ActiveTab[0].ClearCode();
             ActiveTab[0].Insert(GameManager.Clipboard);
@@ -1565,38 +1567,29 @@ public class EditorWindow
 
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 0.5f * ImGui.GetStyle().ItemSpacing.x);
 
-        if (Button("?", miniButtonSize, "Help/Configuration Menu"))
+        if (IconButton(Icon.Settings, smallButtonSize, "Help/Configuration Menu"))
             HelpWindow.IsOpen = !HelpWindow.IsOpen;
 
         ImGui.SameLine();
 
         ImGui.SetCursorPosX(ImGui.GetCursorPosX() + 0.5f * ImGui.GetStyle().ItemSpacing.x);
 
-        if (Button("History", buttonSize, "Version History (Ctrl+H)", !HasFileVCS))
+        if (IconButton(Icon.History, smallButtonSize, HistoryTooltip, !HasFileVCS))
             ActiveTab.OpenVersionWindow();
 
         ImGui.SameLine();
 
-        var useNativeIcon = EditorFonts.TryGetIconFont(out var iconFont, out var iconScale);
-        using (new ScopedFont(useNativeIcon ? iconFont : UI.ImGuiUi.ImguiHelper.GetFont(1)))
-        {
-            var scaleIcon = !Mathf.Approximately(iconScale, 1.0f);
-            if (scaleIcon)
-                ImGui.SetWindowFontScale(iconScale);
-            if (Button("⟲", smallButtonSize, "Undo (Ctrl+Z)", ActiveEditor.UndoList.Count == 0))
-                ActiveEditor.Undo();
+        if (IconButton(Icon.Undo, smallButtonSize, "Undo (Ctrl+Z)", ActiveEditor.UndoList.Count == 0))
+            ActiveEditor.Undo();
 
-            ImGui.SameLine();
+        ImGui.SameLine();
 
-            if (Button("⟳", smallButtonSize, "Redo (Ctrl+Y)", ActiveEditor.RedoList.Count == 0))
-                ActiveEditor.Redo();
+        if (IconButton(Icon.Redo, smallButtonSize, "Redo (Ctrl+Y)", ActiveEditor.RedoList.Count == 0))
+            ActiveEditor.Redo();
 
-            ImGui.SameLine();
-            if (scaleIcon)
-                ImGui.SetWindowFontScale(1.0f);
-        }
+        ImGui.SameLine();
 
-        if (Button("Search", buttonSize, "Search and Replace (Ctrl+F)"))
+        if (IconButton(Icon.Search, smallButtonSize, "Search and Replace (Ctrl+F)"))
             OpenSearchWindow();
         ImGui.SameLine();
 
@@ -1605,8 +1598,7 @@ public class EditorWindow
         ImGui.SetCursorPosX(
             ImGui.GetWindowWidth()
                 - comboWidth
-                - 3 * smallButtonSize.x
-                - buttonSize.x
+                - 4 * smallButtonSize.x
                 - ImGui.GetStyle().FramePadding.x * 4
                 - ImGui.GetStyle().ItemSpacing.x * 3
         );
@@ -1653,13 +1645,10 @@ public class EditorWindow
         ImGui.SameLine();
 
         var isPaused = WorldManager.IsGamePaused;
-        var labelIndex = isPaused ? 1 : 0;
-        if (Button(_pauseLabels[labelIndex], buttonSize, _pauseTooltips[labelIndex]))
+        if (IconButton(isPaused ? Icon.Resume : Icon.Pause, smallButtonSize, isPaused ? "Resume Game" : "Pause Game"))
             InputSourceCode.Instance.PauseGameToggle(!isPaused);
     }
 
-    private static readonly string[] _pauseLabels = ["Pause", "Resume"];
-    private static readonly string[] _pauseTooltips = ["Resume Game", "Pause Game"];
 
     private static uint _colorGood = ICodeFormatter.ColorFromHTML("green");
     private static uint _colorWarning = ICodeFormatter.ColorFromHTML("orange");

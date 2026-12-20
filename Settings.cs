@@ -31,7 +31,6 @@ public static class Settings
 
     public const string LimitExceededMessage = "Size limit exceeded: cannot save or export.";
 
-    private static float _lastScale = -1.0f;
     private static float _lastLineSpacingOffset = -1.0f;
     private static float _lastFontSize = -1.0f;
     private static int _lastFontRevision = -1;
@@ -48,8 +47,7 @@ public static class Settings
         var fontSize = ImGui.GetFontSize();
         var fontRevision = EditorFonts.Revision;
         if (
-            Scale == _lastScale
-            && LineSpacingOffset == _lastLineSpacingOffset
+            LineSpacingOffset == _lastLineSpacingOffset
             && fontSize == _lastFontSize
             && fontRevision == _lastFontRevision
         )
@@ -67,7 +65,6 @@ public static class Settings
             ImGui.GetTextLineHeightWithSpacing()
             - ImGui.GetTextLineHeight()
             + LineSpacingOffset;
-        _lastScale = Scale;
         _lastLineSpacingOffset = LineSpacingOffset;
         _lastFontSize = fontSize;
         _lastFontRevision = fontRevision;

@@ -22,7 +22,6 @@ public static class EditorFonts
 {
     private const float MinBakedPx = 8f;
     private const float MaxBakedPx = 64f;
-    private const float IconScaleMultiplier = 1.4f;
     private const float ResizeDebounceSec = 0.35f;
 
     // Permanently pinned glyph range tables for ImGui's native ImFontConfig.GlyphRanges pointers.
@@ -37,26 +36,15 @@ public static class EditorFonts
         0
     ];
 
-    private static readonly ushort[] IconGlyphRanges =
-    [
-        0x27F2, 0x27F3, // ⟲ (Undo), ⟳ (Redo)
-        0
-    ];
-
     private static bool _glyphRangesPinned;
     private static GCHandle _editorRangesPin;
-    private static GCHandle _iconRangesPin;
 
     private static int _editorFontIdx = -1;
     private static int _editorConfigIdx = -1;
-    private static int _iconFontIdx = -1;
-    private static int _iconConfigIdx = -1;
     private static int _expectedFontCount;
 
     private static float _baseSizePx = 24f;
-    private static float _iconBaseSizePx = 18f;
     private static float _bakedEditorPx;
-    private static float _bakedIconPx;
 
     private static bool _hasAttemptedInitialBake;
     private static float _pendingEditorPx = -1f;
@@ -69,7 +57,6 @@ public static class EditorFonts
 
     public static int Revision { get; private set; }
     public static bool IsReady => _editorFontIdx >= 0 && _bakedEditorPx > 0f;
-    public static float BakedEditorPx => _bakedEditorPx;
 
     public static bool TryGetEditorFont(out ImFontPtr font, out float residualScale)
     {
@@ -102,44 +89,6 @@ public static class EditorFonts
         return true;
     }
 
-    public static ImFontPtr GetEditorFontOrDefault()
-    {
-        if (TryGetEditorFont(out var font, out _))
-            return font;
-        return ImGui.GetIO().Fonts.Fonts[0];
-    }
-
-    public static bool TryGetIconFont(out ImFontPtr font, out float windowFontScale)
-    {
-        font = default;
-        windowFontScale = IconScaleMultiplier;
-
-        if (_iconFontIdx >= 0 && _bakedIconPx > 0f)
-        {
-            var fonts = ImGui.GetIO().Fonts.Fonts;
-            if (_iconFontIdx < fonts.Size)
-            {
-                var candidate = fonts[_iconFontIdx];
-                if (candidate.IsLoaded())
-                {
-                    font = candidate;
-                    var desiredIconPx = _iconBaseSizePx * IconScaleMultiplier * Settings.Scale;
-                    var targetIconPx = ComputeTargetBakedPx(desiredIconPx);
-                    windowFontScale = Mathf.Approximately(targetIconPx, _bakedIconPx) && desiredIconPx <= MaxBakedPx + 0.5f
-                        ? 1.0f
-                        : desiredIconPx / _bakedIconPx;
-                    return true;
-                }
-            }
-        }
-
-        // Fallback if 3270-Regular.ttf was unavailable: compensate if FontGlobalScale is 1.0 from native editor font.
-        if (TryGetEditorFont(out _, out var editorResidualScale) && editorResidualScale > 0f)
-            windowFontScale = IconScaleMultiplier * (Settings.Scale / editorResidualScale);
-
-        return false;
-    }
-
     internal static void EnsureBakedInGame(ImGuiIOPtr io, object textureManager)
     {
         if (textureManager == null || IC10EditorPlugin.ScaleFactor == null)
@@ -162,15 +111,11 @@ public static class EditorFonts
         }
 
         var basePx = io.Fonts.Fonts[0].FontSize > 0f ? io.Fonts.Fonts[0].FontSize : 24f;
-        var iconBasePx = currentCount > 1 && io.Fonts.Fonts[1].FontSize > 0f ? io.Fonts.Fonts[1].FontSize : 18f;
         var scale = Settings.Scale;
 
         var targetEditorPx = ComputeTargetBakedPx(basePx * scale);
-        var targetIconPx = ComputeTargetBakedPx(iconBasePx * IconScaleMultiplier * scale);
 
-        if (_editorFontIdx >= 0
-            && Mathf.Approximately(targetEditorPx, _bakedEditorPx)
-            && (_iconFontIdx < 0 || Mathf.Approximately(targetIconPx, _bakedIconPx)))
+        if (_editorFontIdx >= 0 && Mathf.Approximately(targetEditorPx, _bakedEditorPx))
         {
             _pendingEditorPx = -1f;
             return;
@@ -218,12 +163,6 @@ public static class EditorFonts
                     return;
                 }
 
-                var iconFontIdx = -1;
-                var iconCfgIdx = -1;
-                var iconPath = ResolveStationeersFontPath("3270-Regular.ttf");
-                if (!string.IsNullOrEmpty(iconPath))
-                    AppendPixelSnappedFont(io, iconPath, targetIconPx, IconGlyphRanges, out iconFontIdx, out iconCfgIdx);
-
                 if (!io.Fonts.Build())
                 {
                     ResetState();
@@ -236,13 +175,9 @@ public static class EditorFonts
 
                 _editorFontIdx = editorFontIdx;
                 _editorConfigIdx = editorCfgIdx;
-                _iconFontIdx = iconFontIdx;
-                _iconConfigIdx = iconCfgIdx;
                 _expectedFontCount = io.Fonts.Fonts.Size;
                 _baseSizePx = basePx;
-                _iconBaseSizePx = iconBasePx;
                 _bakedEditorPx = targetEditorPx;
-                _bakedIconPx = iconFontIdx >= 0 ? targetIconPx : 0f;
                 _failedForPx = -1f;
                 Revision++;
 
@@ -252,18 +187,11 @@ public static class EditorFonts
             {
                 // Resize our existing ConfigData entries in place so repeated scale changes never bloat the atlas.
                 var prevEditorPx = io.Fonts.ConfigData[_editorConfigIdx].SizePixels;
-                var hasIconCfg = _iconConfigIdx >= 0 && _iconConfigIdx < io.Fonts.ConfigData.Size;
-                var prevIconPx = hasIconCfg ? io.Fonts.ConfigData[_iconConfigIdx].SizePixels : 0f;
-
                 io.Fonts.ConfigData[_editorConfigIdx].SizePixels = targetEditorPx;
-                if (hasIconCfg)
-                    io.Fonts.ConfigData[_iconConfigIdx].SizePixels = targetIconPx;
 
                 if (!io.Fonts.Build())
                 {
                     io.Fonts.ConfigData[_editorConfigIdx].SizePixels = prevEditorPx;
-                    if (hasIconCfg)
-                        io.Fonts.ConfigData[_iconConfigIdx].SizePixels = prevIconPx;
                     _failedForPx = targetEditorPx;
                     L.Warning($"ImGui font atlas resize to {targetEditorPx:F0}px failed.");
                     return;
@@ -272,9 +200,7 @@ public static class EditorFonts
                 ReuploadUnityAtlasTexture(io, textureManager);
 
                 _baseSizePx = basePx;
-                _iconBaseSizePx = iconBasePx;
                 _bakedEditorPx = targetEditorPx;
-                _bakedIconPx = _iconFontIdx >= 0 ? targetIconPx : 0f;
                 _failedForPx = -1f;
                 Revision++;
 
@@ -299,7 +225,6 @@ public static class EditorFonts
             return;
 
         _editorRangesPin = GCHandle.Alloc(EditorGlyphRanges, GCHandleType.Pinned);
-        _iconRangesPin = GCHandle.Alloc(IconGlyphRanges, GCHandleType.Pinned);
         _glyphRangesPinned = true;
     }
 
@@ -373,11 +298,8 @@ public static class EditorFonts
     {
         _editorFontIdx = -1;
         _editorConfigIdx = -1;
-        _iconFontIdx = -1;
-        _iconConfigIdx = -1;
         _expectedFontCount = 0;
         _bakedEditorPx = 0f;
-        _bakedIconPx = 0f;
         _failedForPx = -1f;
         _pendingEditorPx = -1f;
     }
