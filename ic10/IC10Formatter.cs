@@ -147,6 +147,7 @@ public class IC10CodeFormatter : StaticFormatter
             case DataType.LogicType:
             case DataType.LogicSlotType:
             case DataType.BatchMode:
+            case DataType.ReagentMode:
                 return ColorLogicType;
             case DataType.Instruction:
             case DataType.Define:

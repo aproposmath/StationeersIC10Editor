@@ -151,6 +151,8 @@ public class IC10Utils
                     _addType(constant, DataType.Number);
                 foreach (var bm in BatchModes)
                     _addType(bm, DataType.BatchMode);
+                foreach (var rm in Enum.GetNames(typeof(LogicReagentMode)))
+                    _addType(rm, DataType.ReagentMode);
                 foreach (var instr in Instructions.Keys)
                     _addType(instr, DataType.Instruction);
                 foreach (var color in Colors.Keys)
