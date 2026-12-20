@@ -297,7 +297,7 @@ public class IC10CodeFormatter : StaticFormatter
                 dt = DataType.Number;
                 if (!txt.StartsWith("HASH"))
                 {
-                    string prefabName = IC10Utils.GetLogicablePrefabName(txt);
+                    string prefabName = IC10Utils.GetHashName(txt);
                     if (prefabName != null)
                     {
                         t.Tooltip =
@@ -417,7 +417,7 @@ public class IC10CodeFormatter : StaticFormatter
                 StyledLine.FromString($"{identifier.Value}", GetColor((DataType)token.Type, name))
             ];
 
-            var prefabName = IC10Utils.GetLogicablePrefabName(identifier.Value);
+            var prefabName = IC10Utils.GetHashName(identifier.Value);
 
             if (prefabName != null)
             {

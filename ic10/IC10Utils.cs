@@ -18,6 +18,8 @@ using Assets.Scripts.Objects.Pipes;
 
 using Objects.Rockets;
 
+using Reagents;
+
 public enum DataType : uint
 {
     Unknown = 0x00,
@@ -184,6 +186,22 @@ public class IC10Utils
         }
 
         return null;
+    }
+
+    // any prefab or reagent, for tooltips
+    public static string GetHashName(string text)
+    {
+        if (IsHashExpression(text))
+            return GetLogicablePrefabName(text);
+        if (!TryParseNumber(text, out double value))
+            return null;
+
+        var thing = Prefab.Find<Thing>((int)value);
+        if (thing != null)
+            return thing.PrefabName;
+
+        var reagent = Reagent.Find((int)value);
+        return reagent != null ? reagent.TypeNameShort + " (Reagent)" : null;
     }
 
     public static bool TryParseNumber(string text, out double value)

@@ -8,6 +8,8 @@ using Assets.Scripts.UI;
 
 using ImGuiNET;
 
+using Reagents;
+
 using UnityEngine;
 
 using static Settings;
@@ -591,17 +593,24 @@ public class KeyHandler
         if (int.TryParse(name, out var hash))
         {
             var thing = Prefab.Find<Thing>(hash);
-            if (thing == null) return;
-            name = thing.PrefabName;
+            var reagent = Reagent.Find(hash);
+            if (thing != null)
+                name = "Thing" + thing.PrefabName;
+            else if (reagent != null)
+                name = "Reagent" + reagent.DisplayName;
+            else
+                return;
         }
-        else if (name.StartsWith("HASH"))
+        else
         {
-            var tokens = name.Split(new[] { '"' }, StringSplitOptions.RemoveEmptyEntries);
-            if (tokens.Length > 1)
-                name = tokens[1];
+            if (name.StartsWith("HASH"))
+            {
+                var tokens = name.Split(new[] { '"' }, StringSplitOptions.RemoveEmptyEntries);
+                if (tokens.Length > 1)
+                    name = tokens[1];
+            }
+            name = "Thing" + name;
         }
-
-        name = "Thing" + name;
 
         Stationpedia._linkIdLookup.TryGetValue(name, out var page);
         if (page != null)
