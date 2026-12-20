@@ -967,9 +967,8 @@ public partial class Egg
         var alpha = (byte)(255 * fade);
 
         var draw = ImGui.GetWindowDrawList();
-        var font = ImGui.GetIO().Fonts.Fonts[0];
         var fontSize = 0.8f * canvas.Unit;
-        var textSize = ImGui.CalcTextSize(BubbleText) * (fontSize / ImGui.GetFontSize());
+        var textSize = SizedTextSize(BubbleText, fontSize);
         var pad = new Vector2(0.35f, 0.2f) * canvas.Unit;
 
         var anchor = canvas.Point(BubbleAnchor(BubbleSpeaker));
@@ -983,7 +982,7 @@ public partial class Egg
         draw.AddRectFilled(min, max, ColorWithAlpha(245, 245, 250, alpha), 0.3f * canvas.Unit);
         draw.AddTriangleFilled(new Vector2(anchor.x - 0.3f * canvas.Unit, max.y - 1), new Vector2(anchor.x + 0.3f * canvas.Unit, max.y - 1), anchor, ColorWithAlpha(245, 245, 250, alpha));
         draw.AddRect(min, max, ColorWithAlpha(40, 40, 60, alpha), 0.3f * canvas.Unit, 0, 0.06f * canvas.Unit);
-        draw.AddText(font, fontSize, min + pad, ColorWithAlpha(25, 25, 40, alpha), BubbleText);
+        AddSizedText(draw, fontSize, min + pad, ColorWithAlpha(25, 25, 40, alpha), BubbleText);
     }
 
     // x, start y, fall speed, brightness; randomized once per ceremony so no grid pattern shows.
@@ -1007,7 +1006,6 @@ public partial class Egg
         }
 
         var draw = ImGui.GetWindowDrawList();
-        var font = ImGui.GetIO().Fonts.Fonts[0];
         var t = (float)PhaseTime;
         var height = canvas.Height;
         draw.AddRectFilled(canvas.Point(0, 0), canvas.Point(40, height), ColorWithAlpha(4, 5, 12, 255));
@@ -1060,11 +1058,10 @@ public partial class Egg
             var y = height + 1f - scroll + i * CreditsLineStep;
             if (y < -1f || y > height)
                 continue;
-            var scale = lines[i].Size / ImGui.GetFontSize();
-            var textSize = ImGui.CalcTextSize(lines[i].Text) * scale;
+            var textSize = SizedTextSize(lines[i].Text, lines[i].Size);
             var pos = canvas.Point(CreditsTextX, y) - new Vector2(textSize.x * 0.5f, 0);
-            draw.AddText(font, lines[i].Size, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), lines[i].Text);
-            draw.AddText(font, lines[i].Size, pos, lines[i].Color, lines[i].Text);
+            AddSizedText(draw, lines[i].Size, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), lines[i].Text);
+            AddSizedText(draw, lines[i].Size, pos, lines[i].Color, lines[i].Text);
         }
     }
 
@@ -1101,21 +1098,18 @@ public partial class Egg
     void DrawTextAt(CeremonyCanvas canvas, string text, float x, float y, uint color, float fontSize)
     {
         var draw = ImGui.GetWindowDrawList();
-        var font = ImGui.GetIO().Fonts.Fonts[0];
         var pos = canvas.Point(x, y);
-        draw.AddText(font, fontSize, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), text);
-        draw.AddText(font, fontSize, pos, color, text);
+        AddSizedText(draw, fontSize, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), text);
+        AddSizedText(draw, fontSize, pos, color, text);
     }
 
     void DrawCenteredText(CeremonyCanvas canvas, string text, float y, uint color, float fontSize)
     {
         var draw = ImGui.GetWindowDrawList();
-        var font = ImGui.GetIO().Fonts.Fonts[0];
-        var scale = fontSize / ImGui.GetFontSize();
-        var textSize = ImGui.CalcTextSize(text) * scale;
+        var textSize = SizedTextSize(text, fontSize);
         var pos = canvas.Point(20, y) - new Vector2(textSize.x * 0.5f, 0);
-        draw.AddText(font, fontSize, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), text);
-        draw.AddText(font, fontSize, pos, color, text);
+        AddSizedText(draw, fontSize, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), text);
+        AddSizedText(draw, fontSize, pos, color, text);
     }
 
     void DrawConfetti(CeremonyCanvas canvas, float time, int count)

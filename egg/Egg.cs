@@ -2290,8 +2290,7 @@ public partial class Egg
         else
         {
             var fontSize = ImGui.GetFontSize() * 2.6f;
-            var q = ImGui.GetFont().CalcTextSizeA(fontSize, float.MaxValue, 0f, "?");
-            draw.AddText(ImGui.GetFont(), fontSize, center - q * 0.5f, ColorWithAlpha(90, 90, 100, 255), "?");
+            AddSizedText(draw, fontSize, center - SizedTextSize("?", fontSize) * 0.5f, ColorWithAlpha(90, 90, 100, 255), "?");
         }
 
         var textColor = unlocked ? ColorWithAlpha(255, 235, 220, 255) : ColorWithAlpha(140, 140, 145, 255);
@@ -2450,17 +2449,29 @@ public partial class Egg
         }
     }
 
+    // Text at a font baked for its exact size, crisp under the game's point-filtered font atlas
+    static void AddSizedText(ImDrawListPtr draw, float size, Vector2 pos, uint col, string text)
+    {
+        var font = EditorFonts.GetSizedFont(ref size);
+        draw.AddText(font, size, new Vector2(Mathf.Round(pos.x), Mathf.Round(pos.y)), col, text);
+    }
+
+    static Vector2 SizedTextSize(string text, float size)
+    {
+        var font = EditorFonts.GetSizedFont(ref size);
+        return font.CalcTextSizeA(size, float.MaxValue, 0f, text);
+    }
+
     static float SectionTitleHeight(float scale = 1.3f) => ImGui.GetTextLineHeight() * (scale + 0.6f);
 
     // Section heading, centered over `width` at the current cursor.
     void DrawSectionTitle(string text, float width, float scale = 1.3f)
     {
         var draw = ImGui.GetWindowDrawList();
-        var font = ImGui.GetFont();
         var fontSize = ImGui.GetFontSize() * scale;
-        var textSize = ImGui.CalcTextSize(text) * scale;
+        var textSize = SizedTextSize(text, fontSize);
         var pos = ImGui.GetCursorScreenPos() + new Vector2((width - textSize.x) * 0.5f, 0);
-        draw.AddText(font, fontSize, pos, ColorWithAlpha(230, 235, 245, 255), text);
+        AddSizedText(draw, fontSize, pos, ColorWithAlpha(230, 235, 245, 255), text);
         ImGui.Dummy(new Vector2(width, SectionTitleHeight(scale)));
     }
 
@@ -2764,7 +2775,6 @@ public partial class Egg
 
         var p0 = ImGui.GetCursorScreenPos();
         var list = ImGui.GetWindowDrawList();
-        var font = ImGui.GetIO().Fonts.Fonts[0];
 
         for (var i = 0; i < H; i++)
         {
@@ -2788,7 +2798,7 @@ public partial class Egg
                 }
                 else if (Code[i, j] != ' ')
                 {
-                    list.AddText(font, 30, p + offsetY * y, IsGameOver ? CodeColors[i, j] & 0xFF000000 | GameOverFieldTint & 0x00FFFFFF : CodeColors[i, j], Code[i, j].ToString());
+                    AddSizedText(list, 30, p + offsetY * y, IsGameOver ? CodeColors[i, j] & 0xFF000000 | GameOverFieldTint & 0x00FFFFFF : CodeColors[i, j], Code[i, j].ToString());
                 }
 
                 p += x;

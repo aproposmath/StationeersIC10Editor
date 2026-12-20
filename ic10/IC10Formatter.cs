@@ -66,6 +66,8 @@ public class IC10CodeFormatter : StaticFormatter
         }
     }
 
+    public void OpenEgg() => _eggPending = true;
+
     public static void CloseEgg()
     {
         _egg?.Close();

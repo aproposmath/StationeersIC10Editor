@@ -1,6 +1,7 @@
 namespace StationeersIC10Editor;
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -23,6 +24,8 @@ public static class EditorFonts
     private const float MinBakedPx = 8f;
     private const float MaxBakedPx = 64f;
     private const float ResizeDebounceSec = 0.35f;
+    private const float MaxSizedPx = 128f;
+    private const int MaxSizedFonts = 24;
 
     // Permanently pinned glyph range tables for ImGui's native ImFontConfig.GlyphRanges pointers.
     private static readonly ushort[] EditorGlyphRanges =
@@ -36,8 +39,20 @@ public static class EditorFonts
         0
     ];
 
+    // Fonts baked on request at fixed sizes (easter egg texts)
+    private static readonly ushort[] SizedGlyphRanges =
+    [
+        0x0020, 0x007E, // Basic Latin
+        0
+    ];
+
     private static bool _glyphRangesPinned;
     private static GCHandle _editorRangesPin;
+    private static GCHandle _sizedRangesPin;
+
+    private static readonly Dictionary<int, int> _sizedFonts = [];
+    private static readonly HashSet<int> _requestedSizes = [];
+    private static bool _sizedFailed;
 
     private static int _editorFontIdx = -1;
     private static int _editorConfigIdx = -1;
@@ -89,6 +104,18 @@ public static class EditorFonts
         return true;
     }
 
+    // Font baked at exactly px (rounded in place) pixels; vanilla Fonts[0] until the next frame has baked it
+    public static ImFontPtr GetSizedFont(ref float px)
+    {
+        px = Mathf.Clamp(Mathf.Round(px), MinBakedPx, MaxSizedPx);
+        var fonts = ImGui.GetIO().Fonts.Fonts;
+        if (_sizedFonts.TryGetValue((int)px, out var idx) && idx < fonts.Size)
+            return fonts[idx];
+        if (!_sizedFailed && _sizedFonts.Count + _requestedSizes.Count < MaxSizedFonts)
+            _requestedSizes.Add((int)px);
+        return fonts[0];
+    }
+
     internal static void EnsureBakedInGame(ImGuiIOPtr io, object textureManager)
     {
         if (textureManager == null || IC10EditorPlugin.ScaleFactor == null)
@@ -102,13 +129,10 @@ public static class EditorFonts
             return;
 
         // Detect atlas teardown/rebuild by Stationeers (e.g., ImGuiManager disable/enable).
-        if (_editorFontIdx >= 0 && (
-            currentCount < _expectedFontCount
-            || _editorFontIdx >= currentCount
-            || _editorConfigIdx >= io.Fonts.ConfigData.Size))
-        {
+        if (currentCount < _expectedFontCount || _editorConfigIdx >= io.Fonts.ConfigData.Size)
             ResetState();
-        }
+
+        EnsureSizedFonts(io, textureManager);
 
         var basePx = io.Fonts.Fonts[0].FontSize > 0f ? io.Fonts.Fonts[0].FontSize : 24f;
         var scale = Settings.Scale;
@@ -214,6 +238,46 @@ public static class EditorFonts
         }
     }
 
+    private static void EnsureSizedFonts(ImGuiIOPtr io, object textureManager)
+    {
+        if (_requestedSizes.Count == 0)
+            return;
+
+        try
+        {
+            EnsureGlyphRangesPinned();
+            var path = ResolveStationeersFontPath("RobotoMono-Regular.ttf");
+            if (string.IsNullOrEmpty(path))
+            {
+                _sizedFailed = true;
+                return;
+            }
+
+            foreach (var px in _requestedSizes)
+                if (AppendPixelSnappedFont(io, path, px, SizedGlyphRanges, out var fontIdx, out _))
+                    _sizedFonts[px] = fontIdx;
+            _requestedSizes.Clear();
+
+            if (!io.Fonts.Build())
+            {
+                _sizedFailed = true;
+                _sizedFonts.Clear();
+                L.Warning("ImGui font atlas rebuild for sized fonts failed.");
+                return;
+            }
+
+            ReuploadUnityAtlasTexture(io, textureManager);
+            _expectedFontCount = io.Fonts.Fonts.Size;
+        }
+        catch (Exception ex)
+        {
+            _sizedFailed = true;
+            _sizedFonts.Clear();
+            _requestedSizes.Clear();
+            L.Warning($"Failed to bake sized ImGui fonts: {ex.Message}");
+        }
+    }
+
     private static float ComputeTargetBakedPx(float rawPx)
     {
         return Mathf.Clamp(Mathf.Round(rawPx), MinBakedPx, MaxBakedPx);
@@ -225,6 +289,7 @@ public static class EditorFonts
             return;
 
         _editorRangesPin = GCHandle.Alloc(EditorGlyphRanges, GCHandleType.Pinned);
+        _sizedRangesPin = GCHandle.Alloc(SizedGlyphRanges, GCHandleType.Pinned);
         _glyphRangesPinned = true;
     }
 
@@ -298,6 +363,7 @@ public static class EditorFonts
     {
         _editorFontIdx = -1;
         _editorConfigIdx = -1;
+        _sizedFonts.Clear();
         _expectedFontCount = 0;
         _bakedEditorPx = 0f;
         _failedForPx = -1f;

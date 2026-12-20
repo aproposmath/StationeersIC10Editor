@@ -7,6 +7,10 @@ using System.Text;
 
 using Assets.Scripts.UI;
 
+using BepInEx.Configuration;
+
+using HarmonyLib;
+
 using ImGuiNET;
 
 using Newtonsoft.Json;
@@ -40,6 +44,27 @@ public static class EggStore
     public static bool Corrupt;
 
     public static bool HighscoreTampered => Corrupt || (IC10EditorPlugin.Highscore?.Value ?? State.Highscore) != State.Highscore;
+
+    static bool _savedDataChecked;
+
+    // Highscore > 0, without binding (and thereby writing) the egg config entries for players who never found it
+    public static bool HasScore
+    {
+        get
+        {
+            if (IC10EditorPlugin.EggData == null)
+            {
+                if (_savedDataChecked)
+                    return false;
+                _savedDataChecked = true;
+                var orphaned = Traverse.Create(IC10EditorPlugin.Instance.Config).Property("OrphanedEntries").GetValue<Dictionary<ConfigDefinition, string>>();
+                if (orphaned == null || !orphaned.ContainsKey(new ConfigDefinition("General", "egg")))
+                    return false;
+                Load();
+            }
+            return State.Highscore > 0;
+        }
+    }
 
     public static void Load()
     {

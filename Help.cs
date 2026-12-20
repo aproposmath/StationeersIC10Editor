@@ -147,7 +147,31 @@ public static class HelpWindow
         ImGui.NewLine();
         if (Button("Native Editor", new Vector2(200, 0), "Switch to the built-in Stationeers IC10 editor."))
             LibraryWindow.Window.SwitchToNativeEditor();
+
+        ImGui.SameLine();
+        var ic10 = LibraryWindow.Window.ActiveTab[0].CodeFormatter as IC10.IC10CodeFormatter;
+        var ic10Editable = ic10 != null && !(ic10.Editor?.IsReadOnly ?? true);
+        var eggDisabled = !ic10Editable || !EggStore.HasScore;
+        var eggTooltip = !EggStore.HasScore ? "Score some points in the easter egg first."
+            : !ic10Editable ? "Only available in an editable IC10 tab."
+            : "Start the easter egg.";
+        using (new ScopedStyleColor([ImGuiCol.Button, ImGuiCol.ButtonHovered, ImGuiCol.ButtonActive, ImGuiCol.Text], _eggColors, !eggDisabled))
+        {
+            if (Button("Start Easter Egg", new Vector2(200, 0), eggTooltip, eggDisabled))
+            {
+                IsOpen = false;
+                ic10.OpenEgg();
+            }
+        }
     }
+
+    private static readonly uint[] _eggColors =
+    [
+        ICodeFormatter.ColorFromVector4(0.85f, 0.65f, 0.13f),
+        ICodeFormatter.ColorFromVector4(0.95f, 0.75f, 0.2f),
+        ICodeFormatter.ColorFromVector4(0.75f, 0.55f, 0.1f),
+        ICodeFormatter.ColorFromVector4(0.1f, 0.1f, 0.1f),
+    ];
 
     public static void DrawConfig()
     {
