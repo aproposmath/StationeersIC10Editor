@@ -332,6 +332,9 @@ public class IC10CodeFormatter : StaticFormatter
                     error = $"Unknown instruction '{txt}'";
             }
 
+            else if (line[0].Text.EndsWith(":"))
+                error = "Label must be on its own line";
+
             else if (isInstructionLine)
             {
                 var opcode = IC10Utils.Instructions[line[0].Text];
