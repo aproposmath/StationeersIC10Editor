@@ -713,6 +713,12 @@ public class IC10OpCode
 
         if (descriptionLine.Length > 0)
             Tooltip.Add(new StyledLine(descriptionLine));
+
+        if (name == "hcf")
+        {
+            Tooltip.Add(new StyledLine(""));
+            Tooltip.Add(StyledLine.FromString("Aproposmath says: This is fine", ICodeFormatter.ColorFromHTML("#A0A0A0")));
+        }
     }
 
     private void BuildArgumentHints(StyledLine example)

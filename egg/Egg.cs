@@ -2091,9 +2091,13 @@ public partial class Egg
         if (IsGameOver)
             return;
 
+        // no ores left on a clean board, further rounds could not score anything
+        var boardClean = GetScore().OresOnBoard == 0;
         if (furnaceExploded && NumLives > 1)
             msg += "\n" + string.Format(EggText.OneFurnace, NumLives, EggText.Hunters);
-        NumLives = furnaceExploded ? 0 : NumLives - 1;
+        else if (boardClean && NumLives > 1)
+            msg += "\n" + string.Format(EggText.BoardClean, NumLives - 1, NumLives == 2 ? EggText.Hunter : EggText.Hunters);
+        NumLives = furnaceExploded || boardClean ? 0 : NumLives - 1;
         if (explosion)
             EggStore.State.FurnacesExploded++;
         if (NumLives <= 0)

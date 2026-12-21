@@ -61,7 +61,10 @@ public static class HelpWindow
     public static void Draw()
     {
         if (!IsOpen)
+        {
+            _eggHovers = 0;
             return;
+        }
 
         using var _bg = new ScopedStyleColor(ImGuiCol.WindowBg, ICodeFormatter.ColorFromVector4(0.08f, 0.08f, 0.14f, 1.0f));
         using var _frame = new ScopedStyleColor(ImGuiCol.FrameBg, ICodeFormatter.ColorFromVector4(0.12f, 0.12f, 0.2f, 1.0f));
@@ -152,18 +155,43 @@ public static class HelpWindow
         var ic10 = LibraryWindow.Window.ActiveTab[0].CodeFormatter as IC10.IC10CodeFormatter;
         var ic10Editable = ic10 != null && !(ic10.Editor?.IsReadOnly ?? true);
         var eggDisabled = !ic10Editable || !EggStore.HasScore;
-        var eggTooltip = !EggStore.HasScore ? "Score some points in the easter egg first."
-            : !ic10Editable ? "Only available in an editable IC10 tab."
-            : "Start the easter egg.";
+        bool eggPressed;
+        // Tooltip outside the color scope, the dark button text color would apply to it too
         using (new ScopedStyleColor([ImGuiCol.Button, ImGuiCol.ButtonHovered, ImGuiCol.ButtonActive, ImGuiCol.Text], _eggColors, !eggDisabled))
+            eggPressed = Button("Start Easter Egg", new Vector2(200, 0), null, eggDisabled);
+
+        var hovered = ImGui.IsItemHovered();
+        if ((hovered && !_eggHovered) || (eggDisabled && ImGui.IsItemClicked()))
+            _eggHovers++;
+        _eggHovered = hovered;
+        if (hovered && Settings.ShowTooltip)
+            ImGui.SetTooltip(
+                !EggStore.HasScore ? "First you need to discover the easter egg and score some points!\n\nHint: " + EggHint()
+                : !ic10Editable ? "Only available in an editable IC10 tab."
+                : "Start the easter egg."
+            );
+
+        if (eggPressed)
         {
-            if (Button("Start Easter Egg", new Vector2(200, 0), eggTooltip, eggDisabled))
-            {
-                IsOpen = false;
-                ic10.OpenEgg();
-            }
+            IsOpen = false;
+            ic10.OpenEgg();
         }
     }
+
+    private static readonly string[] _eggHints =
+    [
+        "Somewhere there is a chip on fire, this is fine.",
+        "Every chip can destroy itself. Find the way.",
+        "Tell the chip that this is fine.",
+        "hcf # this is fine",
+    ];
+
+    // Volatile on purpose, starts over each time the help window opens
+    private static int _eggHovers = 0;
+    private static bool _eggHovered = false;
+
+    // One hover per hint, the last one needs three hovers on the third hint
+    private static string EggHint() => _eggHints[_eggHovers switch { <= 1 => 0, 2 => 1, <= 5 => 2, _ => 3 }];
 
     private static readonly uint[] _eggColors =
     [

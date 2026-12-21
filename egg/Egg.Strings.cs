@@ -169,6 +169,7 @@ public static class EggText
     public const string GameOverCollision = "Ran into a wall. Or yourself. Mostly yourself.";
     public const string GameOverExplosion = "Furnace exploded.";
     public const string OneFurnace = "You had {0} {1}, but only one furnace.";
+    public const string BoardClean = "Board is clean, nothing left to mine for the other {0} {1}.";
     public const string OxygenLow = "Oxygen low! Grab an air canister.";
     public const string OxygenCritical = "Oxygen critical!";
     public const string GameOverOxygen = "Out of oxygen. The furnace is fine, you are not.";
