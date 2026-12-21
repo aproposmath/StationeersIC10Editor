@@ -390,6 +390,14 @@ public partial class Egg
             canvas = new CeremonyCanvas(origin, unit);
         }
 
+        // each new text size rebuilds the font atlas (visible hitch), so bake all of them while the announcement shows
+        if (Phase == CeremonyPhase.Announce)
+        {
+            var sceneUnit = Mathf.Max(1.0f, Mathf.Floor(Mathf.Min(available.x / 40.0f, available.y / 30.0f)));
+            var creditsUnit = Mathf.Max(1.0f, available.x / 40.0f);
+            EditorFonts.PrewarmSizedFonts(40, 34, 36, 26, 28, 52, 44, BubbleFontSize(sceneUnit), FinaleNoteFontSize(sceneUnit), FinaleNoteFontSize(creditsUnit));
+        }
+
         switch (Phase)
         {
             case CeremonyPhase.Announce:
@@ -967,7 +975,7 @@ public partial class Egg
         var alpha = (byte)(255 * fade);
 
         var draw = ImGui.GetWindowDrawList();
-        var fontSize = 0.8f * canvas.Unit;
+        var fontSize = BubbleFontSize(canvas.Unit);
         var textSize = SizedTextSize(BubbleText, fontSize);
         var pad = new Vector2(0.35f, 0.2f) * canvas.Unit;
 
@@ -1111,6 +1119,11 @@ public partial class Egg
         AddSizedText(draw, fontSize, pos + Vector2.one, ColorWithAlpha(0, 0, 0, 220), text);
         AddSizedText(draw, fontSize, pos, color, text);
     }
+
+    // Snapped to a few sizes, so window resizes do not bake a new font each time
+    static float SnapFontSize(float px) => Mathf.Max(8f, Mathf.Round(px / 4f) * 4f);
+    static float BubbleFontSize(float unit) => SnapFontSize(0.8f * unit);
+    static float FinaleNoteFontSize(float unit) => SnapFontSize(0.9f * unit);
 
     void DrawConfetti(CeremonyCanvas canvas, float time, int count)
     {

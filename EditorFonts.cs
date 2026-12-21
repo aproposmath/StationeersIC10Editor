@@ -116,6 +116,16 @@ public static class EditorFonts
         return fonts[0];
     }
 
+    // Queue all sizes at once, so they are baked in a single atlas rebuild
+    public static void PrewarmSizedFonts(params float[] sizes)
+    {
+        foreach (var size in sizes)
+        {
+            var px = size;
+            GetSizedFont(ref px);
+        }
+    }
+
     internal static void EnsureBakedInGame(ImGuiIOPtr io, object textureManager)
     {
         if (textureManager == null || IC10EditorPlugin.ScaleFactor == null)

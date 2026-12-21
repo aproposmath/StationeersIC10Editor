@@ -190,7 +190,7 @@ public partial class Egg
         if (t < FinaleNoteAt || t >= FinaleFallAt)
             return;
         var alpha = (byte)(255 * Mathf.Clamp01((float)((t - FinaleNoteAt) / 0.5)));
-        DrawCenteredText(canvas, EggText.FinaleNote, canvas.Height * 0.08f, ColorWithAlpha(255, 200, 60, alpha), 0.9f * canvas.Unit);
+        DrawCenteredText(canvas, EggText.FinaleNote, canvas.Height * 0.08f, ColorWithAlpha(255, 200, 60, alpha), FinaleNoteFontSize(canvas.Unit));
     }
 
     // Back on the planet: the stationeer drops out of the sky next to the old wreckage.
