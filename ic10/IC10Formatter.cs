@@ -692,6 +692,35 @@ public class IC10CodeFormatter : StaticFormatter
         UpdateDataType(key);
     }
 
+    // Missing instruction arguments are previewed after the last argument, a comment is moved to the right if needed
+    protected override void DrawLineText(StyledLine styledLine, Vector2 pos, int lineIndex)
+    {
+        StyledLine hint = null;
+        var line = styledLine as IC10Line;
+        int n = line?.NumCodeTokens ?? 0;
+        if (Settings.ArgumentHints && n > 0 && IC10Utils.Instructions.TryGetValue(line[0].Text, out var opcode))
+            hint = opcode.GetArgumentHint(n - 1);
+
+        if (hint == null)
+        {
+            styledLine.DrawText(pos, lineIndex);
+            return;
+        }
+
+        var lastCode = line[n - 1];
+        int hintCol = lastCode.Column + lastCode.Length + 1;
+        var comment = n < line.Count ? line[n] : null;
+        int shift = comment == null ? 0 : Math.Max(0, hintCol + hint.Length + 1 - comment.Column);
+
+        var list = ImGui.GetWindowDrawList();
+        foreach (var token in line)
+        {
+            int col = token.Column + (token == comment ? shift : 0);
+            list.AddText(new Vector2(pos.x + Settings.CharWidth * col, pos.y), token.Color, token.Text);
+        }
+        hint.DrawText(pos + Settings.CharWidth * hintCol * Vector2.right, lineIndex);
+    }
+
     public override void UpdateAutocomplete()
     {
         _autocomplete = null;

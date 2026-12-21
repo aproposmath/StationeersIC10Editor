@@ -22,6 +22,7 @@ public class IC10EditorPlugin : BaseUnityPlugin
     public static ConfigEntry<bool> EnforceLineLimit;
     public static ConfigEntry<bool> EnforceByteLimit;
     public static ConfigEntry<bool> EnableAutoComplete;
+    public static ConfigEntry<bool> ArgumentHints;
     public static ConfigEntry<int> IndentWidth;
     public static ConfigEntry<float> ScaleFactor;
     public static ConfigEntry<float> TooltipDelay;
@@ -111,6 +112,12 @@ public class IC10EditorPlugin : BaseUnityPlugin
             "Autocompletion",
             true,
             "Enable autocompletion/suggestions (trigger with Tab key)"
+        );
+        ArgumentHints = Config.Bind(
+            "General",
+            "Argument Hints",
+            true,
+            "Show missing instruction arguments as a dimmed preview behind the line"
         );
         IndentWidth = Config.Bind(
             "General",

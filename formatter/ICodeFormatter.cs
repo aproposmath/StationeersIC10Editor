@@ -309,8 +309,10 @@ public abstract class ICodeFormatter
         }
 
         // Draw the actual line content using its SemanticTokens
-        line.DrawText(pos, lineIndex);
+        DrawLineText(line, pos, lineIndex);
     }
+
+    protected virtual void DrawLineText(StyledLine line, Vector2 pos, int lineIndex) => line.DrawText(pos, lineIndex);
 
     public virtual string Compile() => RawText;
 

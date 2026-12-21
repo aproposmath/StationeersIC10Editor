@@ -605,6 +605,12 @@ public class IC10OpCode
 
     public StyledText Tooltip = new StyledText();
 
+    // ArgumentHints[k]: dimmed preview of the arguments after the first k
+    public List<StyledLine> ArgumentHints = new List<StyledLine>();
+
+    public StyledLine GetArgumentHint(int numArgs) =>
+        numArgs >= 0 && numArgs < ArgumentHints.Count ? ArgumentHints[numArgs] : null;
+
     public IC10OpCode(string name, string description, string example)
     {
         IsBuiltin = true;
@@ -684,6 +690,8 @@ public class IC10OpCode
             ArgumentTypes.Add(argType);
         }
 
+        BuildArgumentHints(TooltipExample);
+
         Tooltip = new StyledText();
         Tooltip.AddRange(TooltipHeader);
         Tooltip.Add(new StyledLine(""));
@@ -705,6 +713,34 @@ public class IC10OpCode
 
         if (descriptionLine.Length > 0)
             Tooltip.Add(new StyledLine(descriptionLine));
+    }
+
+    private void BuildArgumentHints(StyledLine example)
+    {
+        var text = example.Text;
+        var argStarts = new List<int>();
+        for (int c = 1; c < text.Length; c++)
+            if (text[c - 1] == ' ' && text[c] != ' ')
+                argStarts.Add(c);
+
+        // argStarts[0] is the opcode itself
+        for (int k = 1; k < argStarts.Count; k++)
+        {
+            int start = argStarts[k];
+            var hint = new StyledLine(text.Substring(start));
+            foreach (var token in example)
+            {
+                int end = token.Column + token.Length;
+                if (end <= start)
+                    continue;
+                int col = Math.Max(token.Column, start);
+                // plain text parts (argument names and braces) in red, as they are missing
+                var color = token.Text.IndexOfAny(new[] { '(', ')' }) >= 0 ? ICodeFormatter.ColorError : token.Style.Color;
+                var alpha = (uint)((color >> 24) * 0.35f);
+                hint.Add(new Token(col - start, token.Text.Substring(col - token.Column), (color & 0x00FFFFFF) | (alpha << 24)));
+            }
+            ArgumentHints.Add(hint);
+        }
     }
 
     public static StyledText ParseColoredText(string input, ref float width)
