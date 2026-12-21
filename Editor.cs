@@ -298,15 +298,14 @@ public class Editor
             && mousePos.y <= maxY;
     }
 
-    public TextPosition GetTextPositionFromMouse(bool clampToTextArea = true)
+    // nearestGap: round to the closest caret position instead of the character under the mouse
+    public TextPosition GetTextPositionFromMouse(bool clampToTextArea = true, bool nearestGap = false)
     {
         Vector2 mousePos = ImGui.GetMousePos();
 
-        int line =
-            (int)((mousePos.y + LineSpacing - _firstLineY) / LineHeight) + _firstLineIndex;
-        int column = (int)(
-            (mousePos.x - _textAreaOrigin.x + _scrollX) / CharWidth
-        );
+        int line = Mathf.FloorToInt((mousePos.y - _firstLineY) / LineHeight) + _firstLineIndex;
+        float col = (mousePos.x - _firstLineX) / CharWidth;
+        int column = nearestGap ? Mathf.RoundToInt(col) : Mathf.FloorToInt(col);
 
         if (!clampToTextArea && (line < 0 || line >= Lines.Count || column < 0))
         {
@@ -322,6 +321,7 @@ public class Editor
     public Vector2 _caretPixelPos;
     private int _firstLineIndex = -1;
     private float _firstLineY = -1.0f;
+    private float _firstLineX = 0.0f;
 
 
 
@@ -1194,6 +1194,7 @@ public class Editor
                 if (_firstLineIndex == -1)
                 {
                     _firstLineIndex = i;
+                    _firstLineX = ppos.x;
                     _firstLineY = ppos.y;
                 }
                 ppos.y += LineHeight;

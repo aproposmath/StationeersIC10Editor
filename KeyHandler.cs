@@ -626,6 +626,15 @@ public class KeyHandler
             _lastMousePos = mousePos;
         }
 
+        if (_isSelecting)
+        {
+            if (ImGui.IsMouseDown(0))
+                Editor.Selection.End = Editor.GetTextPositionFromMouse(true, true);
+            if (!ImGui.IsMouseDown(0) || ImGui.IsMouseReleased(0))
+                _isSelecting = false;
+            return;
+        }
+
         foreach (var editor in Window.ActiveTab.Editors)
         {
             if (editor.IsMouseInsideTextArea())
@@ -659,17 +668,11 @@ public class KeyHandler
                     {
                         OnKeyPressed("Click");
                         _isSelecting = true;
-                        var clickPos = editor.GetTextPositionFromMouse();
+                        var clickPos = editor.GetTextPositionFromMouse(true, true);
                         CaretPos = clickPos;
                         editor.Selection.Start = clickPos;
                         editor.Selection.End.Reset();
                     }
-                    else if (_isSelecting)
-                        editor.Selection.End = editor.GetTextPositionFromMouse();
-
-                    if (ImGui.IsMouseReleased(0))
-                        _isSelecting = false;
-
                 }
             }
         }
