@@ -723,8 +723,7 @@ public class IC10CodeFormatter : StaticFormatter
 
     public override void UpdateAutocomplete()
     {
-        _autocomplete = null;
-        _autocompleteInsertText = null;
+        ClearAutocomplete();
 
         var caret = Editor.CaretPos;
 
@@ -774,65 +773,29 @@ public class IC10CodeFormatter : StaticFormatter
         if (n == 0)
             return;
 
-        var suggestions = new List<string>();
-        foreach (var s in suggestionsSet)
-        {
-            L.Debug($"Adding suggestion: {s}");
-            suggestions.Add(s);
-        }
-
-        if (n == 1 && suggestions[0] == text)
+        if (n == 1 && suggestionsSet.Contains(text))
             return;
 
-        string commonPrefix = null;
-
-        _autocomplete = new StyledText();
-        for (var iLine = 0; iLine < suggestions.Count; iLine++)
+        // own names (aliases, defines, labels) first, then builtins alphabetically
+        var suggestions = new List<string>(suggestionsSet);
+        suggestions.Sort((a, b) =>
         {
-            var suggestion = suggestions[iLine];
+            int c = types.ContainsKey(b).CompareTo(types.ContainsKey(a));
+            return c != 0 ? c : string.CompareOrdinal(a, b);
+        });
+
+        var lines = new List<StyledLine>();
+        foreach (var suggestion in suggestions)
+        {
             var type = types.ContainsKey(suggestion) ? types[suggestion] : DataType.Unknown;
             if (type == DataType.Unknown && IC10Utils.Types.ContainsKey(suggestion))
                 type = IC10Utils.Types[suggestion].ToDataType();
-            var tok = new Token(0, suggestion, GetStyle(type, suggestion), (uint)type);
             var l = new StyledLine(suggestion);
-            l.Add(tok);
-            _autocomplete.Add(l);
-
-            var rest = suggestion.Substring(text.Length);
-
-            if (commonPrefix == null)
-                commonPrefix = rest;
-            else
-            {
-                if (commonPrefix.Length == 0)
-                    continue;
-
-                int len = Math.Min(commonPrefix.Length, rest.Length);
-                int i = 0;
-                for (; i < len; i++)
-                    if (commonPrefix[i] != rest[i])
-                        break;
-
-                commonPrefix = commonPrefix.Substring(0, i);
-            }
+            l.Add(new Token(0, suggestion, GetStyle(type, suggestion), (uint)type));
+            lines.Add(l);
         }
 
-        if (n == 1)
-            commonPrefix += " ";
-
-        if (commonPrefix.Length > 0)
-            _autocompleteInsertText = commonPrefix;
-
-        if (_autocomplete.Count > 15)
-        {
-            var trimmed = new StyledText();
-            for (int i = 0; i < 15; i++)
-                trimmed.Add(_autocomplete[i]);
-            var moreLine = new StyledLine($"... and {_autocomplete.Count - 15} more");
-            moreLine.Add(new Token(0, $"... and {_autocomplete.Count - 15} more", ColorFromHTML("#888888")));
-            trimmed.Add(moreLine);
-            _autocomplete = trimmed;
-        }
+        SetSuggestions(lines, new TextPosition(caret.Line, token.Column), text, true);
     }
 
     private readonly int[] _registerUsage = new int[18];

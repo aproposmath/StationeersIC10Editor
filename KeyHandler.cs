@@ -796,6 +796,12 @@ public class KeyHandler
     {
         var io = ImGui.GetIO();
 
+        if (ImGui.IsKeyPressed(ImGuiKey.Escape) && Editor.CodeFormatter.CancelAutocompleteCycle())
+        {
+            OnKeyPressed("Escape - cancel autocompletion");
+            return;
+        }
+
         if (VimEnabled && ImGui.IsKeyPressed(ImGuiKey.Escape))
         {
             OnKeyPressed("Escape - to Normal mode");
@@ -869,6 +875,8 @@ public class KeyHandler
                 Editor.PushUndoState(false);
                 Editor.IndentLines(Editor.Selection, indentWidth);
             }
+            else if (Editor.CodeFormatter.IsCyclingAutocomplete)
+                Editor.CodeFormatter.PerformAutocomplete(shiftDown);
             else if (shiftDown || string.IsNullOrWhiteSpace(lineStart))
             {
                 Editor.PushUndoState(false);
@@ -876,7 +884,7 @@ public class KeyHandler
             }
             else
             {
-                Editor.PushUndoState();
+                Editor.PushUndoState(false);
                 Editor.CodeFormatter.PerformAutocomplete();
             }
             return;

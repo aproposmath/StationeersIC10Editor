@@ -70,6 +70,21 @@ public abstract class ICodeFormatter
     protected StyledText _status = null;
     protected StyledText _autocomplete = null;
     protected string _autocompleteInsertText = null;
+
+    public const int MaxAutocompleteLines = 15;
+    // full list of completions for the word starting at _suggestionStart
+    protected List<StyledLine> _suggestions = null;
+    protected TextPosition _suggestionStart;
+    protected string _suggestionWord = null;
+
+    // Tab cycling through _suggestions, index -1 is the originally typed word
+    private List<StyledLine> _cycleSuggestions = null;
+    private int _cycleIndex = -1;
+    private string _cycleOriginal;
+    private TextPosition _cycleStart;
+    private TextPosition _cycleCaret;
+    private string _cycleLineText;
+    public bool IsCyclingAutocomplete => KeepAutocompleteCycle();
     protected StyledText _tooltip = null;
     protected TextPosition _lastCaretPos = new TextPosition(-1, -1);
     protected Vector2 _lastMousePos = new Vector2(-1, -1);
@@ -96,21 +111,27 @@ public abstract class ICodeFormatter
         OnCodeChanged += () =>
         {
             _status = null;
-            _autocomplete = null;
             _tooltip = null;
             UpdateStatus();
-            if (NeedsUpdateAutocomplete())
-                UpdateAutocomplete();
+            if (!KeepAutocompleteCycle())
+            {
+                ClearAutocomplete();
+                if (NeedsUpdateAutocomplete())
+                    UpdateAutocomplete();
+            }
             UpdateCodeSize();
         };
 
         OnCaretMoved += () =>
         {
             _status = null;
-            _autocomplete = null;
             UpdateStatus();
-            if (NeedsUpdateAutocomplete())
-                UpdateAutocomplete();
+            if (!KeepAutocompleteCycle())
+            {
+                ClearAutocomplete();
+                if (NeedsUpdateAutocomplete())
+                    UpdateAutocomplete();
+            }
         };
     }
 
@@ -383,13 +404,143 @@ public abstract class ICodeFormatter
 
     public virtual void UpdateAutocomplete()
     {
-        _autocomplete = null;
+        ClearAutocomplete();
     }
 
-    public virtual void PerformAutocomplete()
+    protected void ClearAutocomplete()
     {
-        if (_autocompleteInsertText == null)
+        _autocomplete = null;
+        _autocompleteInsertText = null;
+        _suggestions = null;
+        _suggestionWord = null;
+    }
+
+    // Sets the completions for word (starting at wordStart) and the text to insert with Tab (common prefix)
+    protected void SetSuggestions(List<StyledLine> suggestions, TextPosition wordStart, string word, bool appendSpaceIfUnique)
+    {
+        _suggestions = suggestions;
+        _suggestionStart = wordStart;
+        _suggestionWord = word;
+        _autocompleteInsertText = null;
+
+        string commonPrefix = null;
+        foreach (var s in suggestions)
+        {
+            if (commonPrefix == null)
+            {
+                commonPrefix = s.Text;
+                continue;
+            }
+            int i = 0;
+            int len = Math.Min(commonPrefix.Length, s.Text.Length);
+            while (i < len && commonPrefix[i] == s.Text[i])
+                i++;
+            commonPrefix = commonPrefix.Substring(0, i);
+        }
+
+        if (commonPrefix != null && commonPrefix.StartsWith(word) && commonPrefix.Length > word.Length)
+            _autocompleteInsertText = commonPrefix.Substring(word.Length) + (appendSpaceIfUnique && suggestions.Count == 1 ? " " : "");
+
+        BuildAutocompleteDisplay(-1);
+    }
+
+    private void BuildAutocompleteDisplay(int selected)
+    {
+        var suggestions = _cycleSuggestions ?? _suggestions;
+        int n = suggestions.Count;
+        int first = n > MaxAutocompleteLines ? Mathf.Clamp(selected - MaxAutocompleteLines / 2, 0, n - MaxAutocompleteLines) : 0;
+        int last = Math.Min(n, first + MaxAutocompleteLines);
+
+        int width = 0;
+        for (int i = first; i < last; i++)
+            width = Math.Max(width, suggestions[i].Length);
+
+        var text = new StyledText();
+        var moreColor = ColorFromHTML("#888888");
+        if (first > 0)
+            text.AddLine($"... {first} more", moreColor);
+        for (int i = first; i < last; i++)
+        {
+            if (i != selected)
+            {
+                text.Add(suggestions[i]);
+                continue;
+            }
+            var line = new StyledLine(suggestions[i].Text.PadRight(width));
+            foreach (var t in suggestions[i])
+                line.Add(new Token(t.Column, t.Text, new Style(t.Style.Color, ColorSelection), t.Type));
+            if (width > suggestions[i].Length)
+                line.Add(new Token(suggestions[i].Length, new string(' ', width - suggestions[i].Length), new Style(0, ColorSelection)));
+            text.Add(line);
+        }
+        if (last < n)
+            text.AddLine($"... and {n - last} more", moreColor);
+        _autocomplete = text;
+    }
+
+    private void ReplaceCycleWord(string word)
+    {
+        var line = Lines[_cycleStart.Line].Text;
+        int end = Math.Min(_cycleCaret.Col, line.Length);
+        line = line.Substring(0, _cycleStart.Col) + word + line.Substring(end);
+        Editor.ReplaceLine(_cycleStart.Line, line);
+        Editor.CaretPos = new TextPosition(_cycleStart.Line, _cycleStart.Col + word.Length);
+        _cycleCaret = Editor.CaretPos;
+        _cycleLineText = line;
+    }
+
+    private void StepAutocompleteCycle(int direction)
+    {
+        int n = _cycleSuggestions.Count + 1;
+        _cycleIndex = ((_cycleIndex + 1 + direction) % n + n) % n - 1;
+        ReplaceCycleWord(_cycleIndex < 0 ? _cycleOriginal : _cycleSuggestions[_cycleIndex].Text);
+        BuildAutocompleteDisplay(_cycleIndex);
+    }
+
+    // The cycle ends (keeping the current suggestion) as soon as code or caret change by anything else
+    private bool KeepAutocompleteCycle()
+    {
+        if (_cycleSuggestions == null)
+            return false;
+        if (Editor.CaretPos == _cycleCaret && _cycleCaret.Line < Lines.Count && Lines[_cycleCaret.Line].Text == _cycleLineText)
+            return true;
+        _cycleSuggestions = null;
+        return false;
+    }
+
+    // Restores the originally typed word, returns false if not cycling
+    public bool CancelAutocompleteCycle()
+    {
+        if (!KeepAutocompleteCycle())
+            return false;
+        ReplaceCycleWord(_cycleOriginal);
+        _cycleSuggestions = null;
+        return true;
+    }
+
+    public virtual void PerformAutocomplete(bool backwards = false)
+    {
+        if (KeepAutocompleteCycle())
+        {
+            StepAutocompleteCycle(backwards ? -1 : 1);
             return;
+        }
+
+        if (_autocompleteInsertText == null)
+        {
+            if (_suggestions == null || _suggestions.Count == 0 || _suggestionWord == null)
+                return;
+            var wordEnd = new TextPosition(_suggestionStart.Line, _suggestionStart.Col + _suggestionWord.Length);
+            if (Editor.CaretPos != wordEnd)
+                return;
+            _cycleSuggestions = _suggestions;
+            _cycleIndex = -1;
+            _cycleOriginal = _suggestionWord;
+            _cycleStart = _suggestionStart;
+            _cycleCaret = wordEnd;
+            StepAutocompleteCycle(backwards ? -1 : 1);
+            return;
+        }
 
         var newLine = CurrentLine.Text;
         newLine = newLine.Insert(
@@ -444,6 +595,10 @@ public abstract class ICodeFormatter
     {
         if (_autocomplete != null)
         {
+            // align suggestions with the start of the word, so the list does not move while typing or cycling
+            if (_suggestions != null && Editor.CaretLine == _suggestionStart.Line)
+                pos.x -= CharWidth * (Editor.CaretCol - _suggestionStart.Col) + ImGui.GetStyle().WindowPadding.x;
+
             var completeSize = new Vector2(
                 _autocomplete.Width + 2 * ImGui.GetStyle().WindowPadding.x,
                 _autocomplete.Height + 2 * ImGui.GetStyle().WindowPadding.y

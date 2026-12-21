@@ -83,8 +83,7 @@ public class LSPFormatter : ICodeFormatter
 
     public override void UpdateAutocomplete()
     {
-        _autocomplete = null;
-        _autocompleteInsertText = null;
+        ClearAutocomplete();
         UpdateAutocompleteAsync();
     }
 
@@ -139,39 +138,17 @@ public class LSPFormatter : ICodeFormatter
 
         completions.Sort((a, b) => { return a.sortText.CompareTo(b.sortText); });
 
-        string commonPrefix = null;
-
         L.Debug($"Received {completions.Count} completions from LSP");
-        StyledText items = new StyledText();
         var colorMap = ColorTheme.Default.Colors;
+        var items = new List<StyledLine>();
         foreach (var item in completions)
         {
-            if (commonPrefix == null)
-                commonPrefix = item.label;
-            else
-            {
-                int minLength = Math.Min(commonPrefix.Length, item.label.Length);
-                int i = 0;
-                for (; i < minLength; i++)
-                    if (commonPrefix[i] != item.label[i])
-                        break;
-                commonPrefix = commonPrefix.Substring(0, i);
-            }
             var sline = new StyledLine(item.label);
             sline.Add(new Token(0, item.label, colorMap[(int)item.kind]));
-            items.Add(sline); //new StyledLine($"{item.label}, kind: {item.kind}, detail: {item.detail}"));
-            if (items.Count >= 20)
-            {
-                items.Add(new StyledLine($"... and {completions.Count - items.Count} more"));
-                break;
-            }
+            items.Add(sline);
         }
-        L.Debug($"Common prefix: '{commonPrefix}'");
-        if (items.Count > 0 && (items.Count > 1 || items[0].Text != currentWord))
-        {
-            _autocomplete = items;
-            _autocompleteInsertText = commonPrefix != null && commonPrefix.Length > currentWord.Length ? commonPrefix.Substring(currentWord.Length) : null;
-        }
+        if (items.Count > 1 || items[0].Text != currentWord)
+            SetSuggestions(items, new TextPosition(Editor.CaretLine, Editor.CaretCol - currentWord.Length), currentWord, false);
     }
 
     public async void UpdateTokens()
