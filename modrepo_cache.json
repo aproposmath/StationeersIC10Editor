@@ -73,6 +73,26 @@
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.4/IC10Editor-v0.9.4.zip",
         "version": "0.9.4"
     },
+    "sha256:250ec2c116c6977b07bbca63db7b7834baf0f431a5ea95cbf81ff235f887e208": {
+        "author": "aproposmath",
+        "branch": [
+            "main"
+        ],
+        "depends_on": [],
+        "digest": "sha256:250ec2c116c6977b07bbca63db7b7834baf0f431a5ea95cbf81ff235f887e208",
+        "id": "com.github.aproposmath.StationeersIC10Editor",
+        "name": "IC10 Editor",
+        "tag": [
+            "IC10",
+            "Editor",
+            "Code",
+            "BepInEx",
+            "VIM",
+            "StationeersLaunchPad"
+        ],
+        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip",
+        "version": "1.0.2.12-dev"
+    },
     "sha256:324daf40db6d236fc1d3da6f0f84929f600da7e514add774dcbc773462eb0a30": {
         "author": "aproposmath",
         "branch": [],
@@ -181,26 +201,6 @@
         ],
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.3/IC10Editor-v0.9.3.zip",
         "version": "0.9.3"
-    },
-    "sha256:71818483bf1a0b7e657eb5f078e5054913ad6787299c67116373129b83b205a0": {
-        "author": "aproposmath",
-        "branch": [
-            "main"
-        ],
-        "depends_on": [],
-        "digest": "sha256:71818483bf1a0b7e657eb5f078e5054913ad6787299c67116373129b83b205a0",
-        "id": "com.github.aproposmath.StationeersIC10Editor",
-        "name": "IC10 Editor",
-        "tag": [
-            "IC10",
-            "Editor",
-            "Code",
-            "BepInEx",
-            "VIM",
-            "StationeersLaunchPad"
-        ],
-        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip",
-        "version": "1.0.2.12-dev"
     },
     "sha256:7d1eec383cf93e078aac8849ad1697722b6a0f097c25a70f7dd6b13ebbe0bc7d": {
         "author": "aproposmath",

@@ -7,7 +7,7 @@
       Name="IC10 Editor"
       Author="aproposmath"
       Url="https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip"
-      Digest="sha256:71818483bf1a0b7e657eb5f078e5054913ad6787299c67116373129b83b205a0"
+      Digest="sha256:250ec2c116c6977b07bbca63db7b7834baf0f431a5ea95cbf81ff235f887e208"
     >
     <Branch
         Value="main"
