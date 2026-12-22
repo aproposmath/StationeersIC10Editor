@@ -4,7 +4,7 @@
   <Author>aproposmath</Author>
   <ModID>com.github.aproposmath.StationeersIC10Editor</ModID>
   <WorkshopHandle>3592775931</WorkshopHandle>
-  <Version>1.0.2</Version>
+  <Version>1.1.0</Version>
   <Description>
         Custom IC10 editor with more features (and no lag!)
 
@@ -34,10 +34,18 @@
         Source Code: https://github.com/aproposmath/StationeersIC10Editor
     </Description>
   <ChangeLog>
-        1.0.2:
+        1.1.0:
         
-        - Allow underscores as digit separators in hexadecimal numbers (e.g. $FF_FF, thx @AndrielChaoti for reporting)
-        - Resizable editor panes in side-by-side view (for IC10 compilers like Slang, PyTrapIC)
+        - Crisp fonts at any UI scale (thx @Pwnisher1337)
+        - Autocompletion: press Tab repeatedly to cycle through suggestions (Shift+Tab backwards, Escape to cancel)
+        - Show missing instruction arguments as dimmed hints (can be disabled in settings)
+        - Detect instructions after a label as error (thx @RA2lover)
+        - Handle ReagentMode arguments correctly (thx @redman5850)
+        - Support all game enums, including NodeType (thx @RA2lover)
+        - Tooltips for numbers also check all prefab and reagent hashes
+        - Mouse position fixes
+        - Use symbols for more buttons
+        - Easter egg: button to start it (once discovered), more hints, proper font sizing, fixed freezes
 
   </ChangeLog>
   <Tags>
