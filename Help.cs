@@ -239,7 +239,7 @@ public static class HelpWindow
 
         ImGui.TextWrapped(
                 "Color settings can be changed in two ways\n"
-                + "- BepInEx/config/aproposmath-stationeers-ic10-editor.cfg\n"
+                + $"- BepInEx/config/{ThisModInfo.ModID}.cfg\n"
                 + "\tedit the file and then click the reload button above\n"
                 + "- in the Stationeers Launchpad config menu on game startup\n"
                 + "\n"
