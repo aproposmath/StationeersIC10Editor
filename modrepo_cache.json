@@ -35,26 +35,6 @@
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.9/IC10Editor-v0.9.9.zip",
         "version": "0.9.9"
     },
-    "sha256:0eee69c8d53bb824ef44dceb4bbfc0e9fdec767bf3e4e5ccb27e0c134045a9b6": {
-        "author": "aproposmath",
-        "branch": [
-            "main"
-        ],
-        "depends_on": [],
-        "digest": "sha256:0eee69c8d53bb824ef44dceb4bbfc0e9fdec767bf3e4e5ccb27e0c134045a9b6",
-        "id": "com.github.aproposmath.StationeersIC10Editor",
-        "name": "IC10 Editor",
-        "tag": [
-            "IC10",
-            "Editor",
-            "Code",
-            "BepInEx",
-            "VIM",
-            "StationeersLaunchPad"
-        ],
-        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip",
-        "version": "1.0.2.17-dev"
-    },
     "sha256:113f8d2558708194d1f436cb1c41e79535b2342e19ab6e236aac779f52ce988d": {
         "author": "aproposmath",
         "branch": [
@@ -310,6 +290,26 @@
         ],
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.100/IC10Editor-v0.9.100.zip",
         "version": "0.9.100"
+    },
+    "sha256:b1b0869b62e2c5146ffc190df64978c5951a3f19e14e5c461887f0ad25d86529": {
+        "author": "aproposmath",
+        "branch": [
+            "main"
+        ],
+        "depends_on": [],
+        "digest": "sha256:b1b0869b62e2c5146ffc190df64978c5951a3f19e14e5c461887f0ad25d86529",
+        "id": "com.github.aproposmath.StationeersIC10Editor",
+        "name": "IC10 Editor",
+        "tag": [
+            "IC10",
+            "Editor",
+            "Code",
+            "BepInEx",
+            "VIM",
+            "StationeersLaunchPad"
+        ],
+        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip",
+        "version": "1.0.2.18-dev"
     },
     "sha256:b88ce76fd399b9c8a834b4fb72b512f8f0a93afc977c969d7cfb4c4a2f9af615": {
         "author": "aproposmath",
