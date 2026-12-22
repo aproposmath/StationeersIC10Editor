@@ -795,7 +795,12 @@ public class IC10CodeFormatter : StaticFormatter
             lines.Add(l);
         }
 
-        SetSuggestions(lines, new TextPosition(caret.Line, token.Column), text, true);
+        // no trailing space after the last argument or an instruction without arguments
+        bool appendSpace = index == 0
+            ? !(suggestions.Count == 1 && IC10Utils.Instructions.TryGetValue(suggestions[0], out var op) && op.ArgumentTypes.Count == 0)
+            : index < IC10Utils.Instructions[line[0].Text].ArgumentTypes.Count;
+
+        SetSuggestions(lines, new TextPosition(caret.Line, token.Column), text, appendSpace);
     }
 
     private readonly int[] _registerUsage = new int[18];
