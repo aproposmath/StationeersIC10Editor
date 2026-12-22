@@ -38,6 +38,7 @@
         
         - Crisp fonts at any UI scale (thx @Pwnisher1337)
         - Autocompletion: press Tab repeatedly to cycle through suggestions (Shift+Tab backwards, Escape to cancel)
+        - Don't add trailing space when autocompleting the last argument
         - Show missing instruction arguments as dimmed hints (can be disabled in settings)
         - Detect instructions after a label as error (thx @RA2lover)
         - Handle ReagentMode arguments correctly (thx @redman5850)
