@@ -292,6 +292,9 @@ public static class EggText
     public const string CheaterNoWay = "No way!";
     public const string CheaterDone = "Done!";
     public const string CheaterWillDo = "I will do it";
-    public const string CheaterConsider = "I will consider it";
+    public const string CheaterConsider = "  I will\nconsider it";
     public const string CheaterLeaveMeAlone = "Leave me alone!";
+    public const string CheaterSeriously = "Seriously?\n50 times?";
+    public const string CheaterICanDoThisAllDay = "I can do this\n  all day!";
+    public const string CheaterIGiveUp = "I give up,\n you won.";
 }

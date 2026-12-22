@@ -161,12 +161,14 @@ public static class HelpWindow
             eggPressed = Button("Start Easter Egg", new Vector2(200, 0), null, eggDisabled);
 
         var hovered = ImGui.IsItemHovered();
+        if (hovered && !_eggHovered)
+            EggStore.CheckForEdits();
         if ((hovered && !_eggHovered) || (eggDisabled && ImGui.IsItemClicked()))
             _eggHovers++;
         _eggHovered = hovered;
         if (hovered && Settings.ShowTooltip)
             ImGui.SetTooltip(
-                !EggStore.HasScore ? "First you need to discover the easter egg and score some points!\n\nHint: " + EggHint()
+                !EggStore.HasScore ? (EggStore.HighscoreFaked ? _eggFakedHighscore : "") + "First you need to discover the easter egg and score some points!\n\nHint: " + EggHint()
                 : !ic10Editable ? "Only available in an editable IC10 tab."
                 : "Start the easter egg."
             );
@@ -185,6 +187,10 @@ public static class HelpWindow
         "Tell the chip that this is fine.",
         "hcf # this is fine",
     ];
+
+    private const string _eggFakedHighscore =
+        "A highscore, for a game you have never played? Bold.\n"
+        + "Editing config files is not a skill. This is not fine.\n\n";
 
     // Volatile on purpose, starts over each time the help window opens
     private static int _eggHovers = 0;

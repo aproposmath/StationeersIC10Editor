@@ -480,6 +480,7 @@ public partial class Egg
     {
         MiningYield = selectedCharacter == 3 ? 2 : 1;
         GameMode = CharacterSelectionMode;
+        EggStore.CheckForEdits();
         if (EggStore.HighscoreTampered && !CheaterDialogOpen)
             OpenCheaterDialog();
         if (!CheaterChecked)
@@ -1461,13 +1462,31 @@ public partial class Egg
 
         var ventPos = new Vector2(p0.x + size + 0.8f * gridSize, p0.y + (size - ventSize) * 0.5f);
         var ventTint = IsValveOpen ? 0xFFFFFFFF : ColorWithAlpha(128, 128, 128, 255);
+
+        // Alarm is sounding: pulse the vent and its hint, faster once the second alarm stage is reached
+        var alarm = Stress > 0 && !IsGameOver && !IsValveOpen;
+        var alarmPulse = alarm ? 0.5f + 0.5f * Mathf.Sin((float)ImGui.GetTime() * (Stress > 0.5 * MaxStress ? 10f : 6f)) : 0f;
+        if (alarm)
+        {
+            // covers the vent and the hint text below it
+            var hintLines = EggText.VentHint.Split('\n');
+            var hintWidth = hintLines.Max(line => ImGui.CalcTextSize(line).x);
+            var blockSize = new Vector2(Mathf.Max(ventSize, hintWidth), ventSize + 2f + hintLines.Length * LineHeight);
+            var blockCenter = new Vector2(ventPos.x + 0.5f * ventSize, ventPos.y + 0.5f * blockSize.y);
+            var ventGlow = ColorWithAlpha(255, 110, 40, 255);
+            DrawEllipseGlow(im, blockCenter, (0.85f + 0.1f * alarmPulse) * blockSize, ventGlow, (byte)(25 + 45 * alarmPulse));
+            ventTint = ColorWithAlpha(255, (byte)(128 + 127 * alarmPulse), (byte)(128 + 127 * alarmPulse), 255);
+        }
         im.AddImage(ImGuiManager.ImGuiPointerFor(Vent), ventPos, ventPos + new Vector2(ventSize, ventSize), Vector2.zero, Vector2.one, ventTint);
 
+        var hintColor = IsValveOpen ? 0xFFFFFFFF
+            : alarm ? ColorWithAlpha(255, (byte)(170 + 50 * alarmPulse), (byte)(180 - 140 * alarmPulse), 255)
+            : ColorWithAlpha(170, 170, 180, 255);
         var hintY = ventPos.y + ventSize + 2f;
         foreach (var line in EggText.VentHint.Split('\n'))
         {
             var lineSize = ImGui.CalcTextSize(line);
-            im.AddText(new Vector2(ventPos.x + (ventSize - lineSize.x) * 0.5f, hintY), IsValveOpen ? 0xFFFFFFFF : ColorWithAlpha(170, 170, 180, 255), line);
+            im.AddText(new Vector2(ventPos.x + (ventSize - lineSize.x) * 0.5f, hintY), hintColor, line);
             hintY += LineHeight;
         }
 
@@ -2690,6 +2709,8 @@ public partial class Egg
     void StartPlaying()
     {
         StartNewGame(InitialCode);
+        if (CheaterDialogOpen)
+            return;
         GameMode = PlayingMode;
         EggMusic.AutoAdvance = true;
         if (EggMusic.Current == null || EggMusic.Current == EggMusic.SpaceMusic)

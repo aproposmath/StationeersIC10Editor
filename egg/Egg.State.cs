@@ -2,6 +2,7 @@ namespace StationeersIC10Editor;
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 
@@ -43,9 +44,45 @@ public static class EggStore
     public static EggState State = new();
     public static bool Corrupt;
 
-    public static bool HighscoreTampered => Corrupt || (IC10EditorPlugin.Highscore?.Value ?? State.Highscore) != State.Highscore;
+    // Compared against what was last loaded/saved, the live state may hold a newer, unsaved highscore
+    static int _savedHighscore;
+    static string _savedBlob;
+    static DateTime _configWriteTime;
+
+    public static bool HighscoreTampered =>
+        Corrupt
+        || (IC10EditorPlugin.Highscore != null && IC10EditorPlugin.Highscore.Value != _savedHighscore)
+        || (IC10EditorPlugin.EggData != null && IC10EditorPlugin.EggData.Value != _savedBlob);
+
+    // Re-read the config file if it was edited while the game is running
+    public static void CheckForEdits()
+    {
+        var config = IC10EditorPlugin.Instance.Config;
+        var time = File.Exists(config.ConfigFilePath) ? File.GetLastWriteTimeUtc(config.ConfigFilePath) : default;
+        if (time == _configWriteTime)
+            return;
+        config.Reload();
+        _configWriteTime = time;
+    }
 
     static bool _savedDataChecked;
+
+    static Dictionary<ConfigDefinition, string> OrphanedEntries =>
+        Traverse.Create(IC10EditorPlugin.Instance.Config).Property("OrphanedEntries").GetValue<Dictionary<ConfigDefinition, string>>();
+
+    // A highscore in the config without any points scored in the egg
+    public static bool HighscoreFaked
+    {
+        get
+        {
+            if (IC10EditorPlugin.EggData != null)
+                return State.Highscore == 0 && HighscoreTampered;
+            var orphaned = OrphanedEntries;
+            return orphaned != null
+                && orphaned.TryGetValue(new ConfigDefinition("General", "Highscore"), out var value)
+                && int.TryParse(value.Trim(), out var score) && score != 0;
+        }
+    }
 
     // Highscore > 0, without binding (and thereby writing) the egg config entries for players who never found it
     public static bool HasScore
@@ -57,7 +94,7 @@ public static class EggStore
                 if (_savedDataChecked)
                     return false;
                 _savedDataChecked = true;
-                var orphaned = Traverse.Create(IC10EditorPlugin.Instance.Config).Property("OrphanedEntries").GetValue<Dictionary<ConfigDefinition, string>>();
+                var orphaned = OrphanedEntries;
                 if (orphaned == null || !orphaned.ContainsKey(new ConfigDefinition("General", "egg")))
                     return false;
                 Load();
@@ -69,8 +106,11 @@ public static class EggStore
     public static void Load()
     {
         IC10EditorPlugin.BindEggConfig();
+        CheckForEdits();
         var blob = IC10EditorPlugin.EggData.Value;
         Corrupt = false;
+        _savedBlob = blob;
+        _savedHighscore = 0;
         if (string.IsNullOrEmpty(blob))
         {
             State = new EggState();
@@ -85,6 +125,7 @@ public static class EggStore
             // Saves from before the ordered unlocks: keep what the highscore had unlocked.
             if (State.UnlockedCharacters < 1)
                 State.UnlockedCharacters = Math.Max(1, Egg.CharactersUnlockedByScore(State.Highscore));
+            _savedHighscore = State.Highscore;
         }
         catch (Exception e)
         {
@@ -98,10 +139,14 @@ public static class EggStore
     {
         IC10EditorPlugin.BindEggConfig();
         var json = JsonConvert.SerializeObject(State);
-        IC10EditorPlugin.EggData.Value = Convert.ToBase64String(Xor(Encoding.UTF8.GetBytes(json)));
+        _savedBlob = Convert.ToBase64String(Xor(Encoding.UTF8.GetBytes(json)));
+        _savedHighscore = State.Highscore;
+        IC10EditorPlugin.EggData.Value = _savedBlob;
         IC10EditorPlugin.Highscore.Value = State.Highscore;
         // Write the config file right away (not only on the next BepInEx flush).
-        IC10EditorPlugin.Instance?.Config.Save();
+        var config = IC10EditorPlugin.Instance.Config;
+        config.Save();
+        _configWriteTime = File.GetLastWriteTimeUtc(config.ConfigFilePath);
         Corrupt = false;
     }
 
@@ -237,10 +282,23 @@ public partial class Egg
     }
 
     string CheaterDoneLabel =>
+        CheaterJumps >= 1000 ? EggText.CheaterIGiveUp :
+        CheaterJumps >= 100 ? EggText.CheaterICanDoThisAllDay :
+        CheaterJumps >= 50 ? EggText.CheaterSeriously :
         CheaterJumps >= 25 ? EggText.CheaterLeaveMeAlone :
         CheaterJumps >= 10 ? EggText.CheaterConsider :
         CheaterJumps >= 3 ? EggText.CheaterWillDo :
         EggText.CheaterDone;
+
+    // Drifts from the default button color to yellow (50 jumps) and orange (100 jumps)
+    static Vector4 CheaterDoneColor(Vector4 normal, int jumps)
+    {
+        var yellow = new Vector4(0.85f, 0.75f, 0.10f, 1f);
+        var orange = new Vector4(0.95f, 0.45f, 0.05f, 1f);
+        if (jumps <= 50)
+            return Vector4.Lerp(normal, yellow, Mathf.Clamp01((jumps - 25) / 25f));
+        return Vector4.Lerp(yellow, orange, Mathf.Clamp01((jumps - 50) / 50f));
+    }
 
     void DrawCheaterDialog()
     {
@@ -295,7 +353,15 @@ public partial class Egg
             JumpCheaterButton(0);
 
         ImGui.SetCursorPos(CheaterSlot(CheaterButtonSlot[1], buttonsTop, width, size, row));
-        if (ImGui.Button(CheaterDoneLabel, size))
+        var colors = ImGui.GetStyle().Colors;
+        var doneColor = CheaterDoneColor(colors[(int)ImGuiCol.Button], CheaterJumps);
+        ImGui.PushStyleColor(ImGuiCol.Button, doneColor);
+        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, Vector4.Lerp(doneColor, Vector4.one, 0.15f));
+        ImGui.PushStyleColor(ImGuiCol.ButtonActive, Vector4.Lerp(doneColor, Vector4.one, 0.3f));
+        ImGui.PushStyleColor(ImGuiCol.Text, CheaterJumps >= 40 ? new Vector4(0.1f, 0.1f, 0.1f, 1f) : colors[(int)ImGuiCol.Text]);
+        var done = ImGui.Button(CheaterDoneLabel, size);
+        ImGui.PopStyleColor(4);
+        if (done)
         {
             CloseCheaterDialog();
             ImGui.CloseCurrentPopup();
