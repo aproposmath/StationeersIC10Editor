@@ -604,11 +604,22 @@ public abstract class ICodeFormatter
                 _autocomplete.Height + 2 * ImGui.GetStyle().WindowPadding.y
             );
 
-            float bottomSize = ImGui.GetContentRegionAvail().y - LineHeight - 5.0f + ImGui.GetScrollY();
+            // content size is set explicitly to the text height, so measure against the visible window area instead
+            float windowTop = ImGui.GetWindowPos().y;
+            float windowBottom = windowTop + ImGui.GetWindowHeight() - 5.0f;
+            if (ImGui.GetScrollMaxX() > 0.0f)
+                windowBottom -= ImGui.GetStyle().ScrollbarSize;
+            float bottomSize = windowBottom - pos.y;
             if (bottomSize < completeSize.y)
             {
-                pos.y -= completeSize.y - bottomSize;
-                pos.x += CharWidth * 2;
+                float above = pos.y - 2.0f * LineHeight - completeSize.y;
+                if (above >= windowTop)
+                    pos.y = above;
+                else
+                {
+                    pos.y -= completeSize.y - bottomSize;
+                    pos.x += CharWidth * 2;
+                }
             }
             var list = ImGui.GetWindowDrawList();
             list.PushClipRectFullScreen();
