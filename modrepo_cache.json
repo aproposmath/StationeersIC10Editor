@@ -73,6 +73,24 @@
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.4/IC10Editor-v0.9.4.zip",
         "version": "0.9.4"
     },
+    "sha256:29be164a01c5569ca2a26920ec0a6ffdcb50005ec1bed4e1dff50c0045657265": {
+        "author": "aproposmath",
+        "branch": [],
+        "depends_on": [],
+        "digest": "sha256:29be164a01c5569ca2a26920ec0a6ffdcb50005ec1bed4e1dff50c0045657265",
+        "id": "com.github.aproposmath.StationeersIC10Editor",
+        "name": "IC10 Editor",
+        "tag": [
+            "IC10",
+            "Editor",
+            "Code",
+            "BepInEx",
+            "VIM",
+            "StationeersLaunchPad"
+        ],
+        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v1.1.0/IC10Editor-v1.1.0.zip",
+        "version": "1.1.0"
+    },
     "sha256:324daf40db6d236fc1d3da6f0f84929f600da7e514add774dcbc773462eb0a30": {
         "author": "aproposmath",
         "branch": [],
@@ -182,6 +200,26 @@
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.3/IC10Editor-v0.9.3.zip",
         "version": "0.9.3"
     },
+    "sha256:71575574a385558120639904f1b0317e528f1f69c763ad3cbde372813c59d898": {
+        "author": "aproposmath",
+        "branch": [
+            "main"
+        ],
+        "depends_on": [],
+        "digest": "sha256:71575574a385558120639904f1b0317e528f1f69c763ad3cbde372813c59d898",
+        "id": "com.github.aproposmath.StationeersIC10Editor",
+        "name": "IC10 Editor",
+        "tag": [
+            "IC10",
+            "Editor",
+            "Code",
+            "BepInEx",
+            "VIM",
+            "StationeersLaunchPad"
+        ],
+        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip",
+        "version": "1.1.0"
+    },
     "sha256:7d1eec383cf93e078aac8849ad1697722b6a0f097c25a70f7dd6b13ebbe0bc7d": {
         "author": "aproposmath",
         "branch": [],
@@ -290,26 +328,6 @@
         ],
         "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/v0.9.100/IC10Editor-v0.9.100.zip",
         "version": "0.9.100"
-    },
-    "sha256:b1b0869b62e2c5146ffc190df64978c5951a3f19e14e5c461887f0ad25d86529": {
-        "author": "aproposmath",
-        "branch": [
-            "main"
-        ],
-        "depends_on": [],
-        "digest": "sha256:b1b0869b62e2c5146ffc190df64978c5951a3f19e14e5c461887f0ad25d86529",
-        "id": "com.github.aproposmath.StationeersIC10Editor",
-        "name": "IC10 Editor",
-        "tag": [
-            "IC10",
-            "Editor",
-            "Code",
-            "BepInEx",
-            "VIM",
-            "StationeersLaunchPad"
-        ],
-        "url": "https://github.com/aproposmath/StationeersIC10Editor/releases/download/main/IC10Editor-main.zip",
-        "version": "1.0.2.18-dev"
     },
     "sha256:b88ce76fd399b9c8a834b4fb72b512f8f0a93afc977c969d7cfb4c4a2f9af615": {
         "author": "aproposmath",
